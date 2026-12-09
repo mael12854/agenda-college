@@ -45,6 +45,18 @@
   color: var(--color-ink-soft);
 }
 
+.course-info-modal__cancel-toggle {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid var(--color-status-annule);
+  border-radius: 14px;
+  padding: 11px;
+  background: var(--color-status-annule-bg);
+  color: var(--color-status-annule);
+  cursor: pointer;
+}
+
 .course-info-modal__actions {
   display: flex;
   gap: 10px;

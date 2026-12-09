@@ -4,7 +4,17 @@ import { StatusBadge } from "./StatusBadge";
 import "./ConfirmModal.css";
 import "./CourseInfoModal.css";
 
-export function CourseInfoModal({ course, onClose }: { course: Course; onClose: () => void }) {
+export function CourseInfoModal({
+  course,
+  onClose,
+  onToggleCancel,
+}: {
+  course: Course;
+  onClose: () => void;
+  /** When set, shows an "Annuler ce cours"/"Rétablir ce cours" toggle for this one occurrence. */
+  onToggleCancel?: () => void;
+}) {
+  const cancelled = course.status === "annule";
   return (
     <div className="confirm-modal__overlay" role="presentation" onClick={onClose}>
       <div
@@ -34,6 +44,16 @@ export function CourseInfoModal({ course, onClose }: { course: Course; onClose: 
         )}
 
         {course.note && <p className="course-info-modal__note">{course.note}</p>}
+
+        {onToggleCancel && (
+          <button
+            type="button"
+            className="course-info-modal__cancel-toggle"
+            onClick={onToggleCancel}
+          >
+            {cancelled ? "Rétablir ce cours" : "Annuler ce cours (cette date uniquement)"}
+          </button>
+        )}
 
         <div className="course-info-modal__actions">
           <button type="button" className="button-ghost" onClick={onClose}>

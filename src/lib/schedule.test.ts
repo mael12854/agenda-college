@@ -81,6 +81,23 @@ describe("buildDaySlots", () => {
     expect(slots.some((s) => s.kind === "lunch")).toBe(false);
   });
 
+  it("doesn't call a gap starting before 11:30 a lunch break, even if it overlaps lunchtime", () => {
+    // 10:30-12:25 overlaps the lunch window but starts well before it — it's
+    // a normal heure de trou that happens to run late, not "the" lunch break.
+    const slots = buildDaySlots([course("a", "08:00", "10:30"), course("b", "12:25", "17:00")]);
+    expect(slots.filter((s) => s.kind === "lunch")).toEqual([]);
+    expect(slots.filter((s) => s.kind === "free")).toEqual([
+      { kind: "free", startTime: "10:30", endTime: "12:25" },
+    ]);
+  });
+
+  it("treats a gap starting exactly at 11:30 as lunch", () => {
+    const slots = buildDaySlots([course("a", "08:00", "11:30"), course("b", "12:30", "17:00")]);
+    expect(slots.filter((s) => s.kind === "lunch")).toEqual([
+      { kind: "lunch", startTime: "11:30", endTime: "12:30" },
+    ]);
+  });
+
   it("shows the whole school day as free when there are no classes at all", () => {
     const slots = buildDaySlots([]);
     expect(slots).toEqual([{ kind: "free", startTime: "08:00", endTime: "17:00" }]);

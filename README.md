@@ -13,7 +13,18 @@ Basé sur les [brand guidelines Créno](https://claude.ai/design) (violet
 
 - **Aucun compte** — un prénom suffit, tout vit dans `localStorage`.
 - **Vue du jour** — cours, cours en direct, heures de trou calculées
-  automatiquement entre les créneaux.
+  automatiquement entre les créneaux. Un créneau libre qui démarre à partir
+  de 11 h 30 (et avant 14 h) est la pause déjeuner (« Pause déjeuner / Bon
+  appétit ») ; un créneau libre qui démarre avant 11 h 30 reste une heure de
+  trou normale même s'il déborde sur le midi.
+- **Annuler un cours pour une date précise** — en tapant sur un cours dans
+  la vue du jour puis « Annuler ce cours (cette date uniquement) ». Il
+  s'affiche alors grisé et barré avec le badge « Annulé », ne compte jamais
+  comme « en cours » ni « prochain cours », mais reste visible. Ça ne
+  touche qu'un `Cancellation` {courseId, date} stocké à part
+  (`lib/cancellations.ts`) — jamais le cours récurrent lui-même : la même
+  case la semaine suivante est intacte. « Rétablir ce cours » annule
+  l'annulation.
 - **Cours récurrents** — chaque semaine, semaine A/B, chaque jour d'école,
   1×/mois, ou ponctuel. L'alternance A/B se calcule à partir de la semaine
   de la rentrée (lundi 31 août — `TERM_START` dans `lib/recurrence.ts`,
@@ -86,3 +97,4 @@ essai.
 | `creno.cours` | liste des cours, récurrence incluse |
 | `creno.devoirs` | liste des devoirs |
 | `creno.icalUrl` | lien d'abonnement iCal EcoleDirecte, si renseigné |
+| `creno.annulations` | annulations ponctuelles `{courseId, date}` (voir « Annuler un cours ») |
