@@ -55,4 +55,21 @@ describe("findNextCourse", () => {
     const result = findNextCourse([cancelledMaths, anglais], now, TERM_START);
     expect(result?.course.id).toBe("2");
   });
+
+  it("skips a course manually cancelled for today's date only", () => {
+    const now = new Date(2026, 8, 1, 7, 0); // Tuesday 2026-09-01, before both courses
+    const result = findNextCourse([maths, anglais], now, TERM_START, [
+      { courseId: "1", date: "2026-09-01" },
+    ]);
+    expect(result?.course.id).toBe("2");
+  });
+
+  it("does NOT skip the same recurring course the following week — the cancellation was for one date only", () => {
+    const now = new Date(2026, 8, 1, 16, 0); // Tuesday, after both courses
+    const result = findNextCourse([maths, anglais], now, TERM_START, [
+      { courseId: "1", date: "2026-09-01" }, // today's occurrence only
+    ]);
+    expect(result?.course.id).toBe("1"); // next Tuesday's maths is still on
+    expect(result?.date.getDate()).toBe(8);
+  });
 });

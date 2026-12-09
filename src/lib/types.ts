@@ -27,6 +27,19 @@ export interface Course {
   note?: string;
 }
 
+/**
+ * A manual, per-occurrence cancellation — "this course, on this one date"
+ * — as opposed to `Course.status === "annule"`, which (for an imported
+ * course) means the source itself reports it cancelled for every date it
+ * occurs on. Needed because a recurring course (weekly/ab/daily/monthly)
+ * is a single Course shared by every occurrence: flipping its own status
+ * would cancel it every week, not just today.
+ */
+export interface Cancellation {
+  courseId: string;
+  date: string; // ISO yyyy-mm-dd — the specific occurrence cancelled
+}
+
 export interface Homework {
   id: string;
   text: string;
@@ -45,4 +58,5 @@ export interface AppData {
   settings: Settings;
   courses: Course[];
   homework: Homework[];
+  cancellations: Cancellation[];
 }

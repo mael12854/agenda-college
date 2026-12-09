@@ -1,6 +1,7 @@
-import type { Course } from "./types";
-import { addDays, isSameDate, timeToMinutes } from "./date";
+import type { Cancellation, Course } from "./types";
+import { addDays, isSameDate, timeToMinutes, toISODate } from "./date";
 import { coursesOn } from "./recurrence";
+import { applyCancellations } from "./cancellations";
 
 export interface NextCourse {
   course: Course;
@@ -14,12 +15,17 @@ export function findNextCourse(
   courses: Course[],
   now: Date,
   termStartISO: string,
+  cancellations: Cancellation[] = [],
 ): NextCourse | null {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   for (let dayOffset = 0; dayOffset <= MAX_DAYS_AHEAD; dayOffset++) {
     const date = addDays(now, dayOffset);
-    const dayCourses = coursesOn(courses, date, termStartISO);
+    const dayCourses = applyCancellations(
+      coursesOn(courses, date, termStartISO),
+      toISODate(date),
+      cancellations,
+    );
     const upcoming = dayCourses.find((c) => {
       if (c.status === "annule") return false; // a cancelled class is never "next"
       if (dayOffset > 0) return true;

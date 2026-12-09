@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { useStore } from "../lib/store";
-import { addDays, formatDayHeading, isSameDate } from "../lib/date";
+import { addDays, formatDayHeading, isSameDate, toISODate } from "../lib/date";
 import { coursesOn, TERM_START } from "../lib/recurrence";
 import { buildDaySlots, isLiveNow } from "../lib/schedule";
 import { findNextCourse } from "../lib/nextCourse";
+import { applyCancellations } from "../lib/cancellations";
 import { useNow } from "../lib/useNow";
 import type { Course } from "../lib/types";
 import { DaySlotRow } from "../components/DaySlotRow";
@@ -13,16 +14,18 @@ import { ImportScheduleButton } from "../components/ImportScheduleButton";
 import "./Today.css";
 
 export function Today() {
-  const { settings, courses, homework } = useStore();
+  const { settings, courses, homework, cancellations, cancelOccurrence, uncancelOccurrence } =
+    useStore();
   const [offset, setOffset] = useState(0);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const now = useNow();
   const date = useMemo(() => addDays(now, offset), [now, offset]);
+  const dateISO = useMemo(() => toISODate(date), [date]);
   const today = isSameDate(date, now);
 
   const todaysCourses = useMemo(
-    () => coursesOn(courses, date, TERM_START),
-    [courses, date],
+    () => applyCancellations(coursesOn(courses, date, TERM_START), dateISO, cancellations),
+    [courses, date, dateISO, cancellations],
   );
   const slots = useMemo(() => buildDaySlots(todaysCourses), [todaysCourses]);
 
@@ -32,8 +35,8 @@ export function Today() {
   );
 
   const nextCourse = useMemo(
-    () => findNextCourse(courses, now, TERM_START),
-    [courses, now],
+    () => findNextCourse(courses, now, TERM_START, cancellations),
+    [courses, now, cancellations],
   );
 
   if (courses.length === 0) {
@@ -117,7 +120,18 @@ export function Today() {
       )}
 
       {selectedCourse && (
-        <CourseInfoModal course={selectedCourse} onClose={() => setSelectedCourse(null)} />
+        <CourseInfoModal
+          course={selectedCourse}
+          onClose={() => setSelectedCourse(null)}
+          onToggleCancel={() => {
+            if (selectedCourse.status === "annule") {
+              uncancelOccurrence(selectedCourse.id, dateISO);
+            } else {
+              cancelOccurrence(selectedCourse.id, dateISO);
+            }
+            setSelectedCourse(null);
+          }}
+        />
       )}
     </div>
   );

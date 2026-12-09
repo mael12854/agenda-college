@@ -1,4 +1,4 @@
-import type { AppData, Course, Homework, Settings } from "./types";
+import type { AppData, Cancellation, Course, Homework, Settings } from "./types";
 
 // Keys match the "stockage local" note in the brand guidelines (screen 08):
 // creno.prenom, creno.cours[], creno.recurrences[]. Recurrence lives
@@ -12,6 +12,8 @@ const KEY_COURS = "creno.cours";
 const KEY_DEVOIRS = "creno.devoirs";
 /** The student's own EcoleDirecte iCal link, saved so "Resynchroniser" is one tap. Never sent anywhere but api/ics-proxy. */
 const KEY_ICAL_URL = "creno.icalUrl";
+/** Per-occurrence manual cancellations — "this course, this date only". See Cancellation in lib/types.ts. */
+const KEY_ANNULATIONS = "creno.annulations";
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -34,7 +36,8 @@ export function loadData(): AppData {
   };
   const courses = read<Course[]>(KEY_COURS, []);
   const homework = read<Homework[]>(KEY_DEVOIRS, []);
-  return { settings, courses, homework };
+  const cancellations = read<Cancellation[]>(KEY_ANNULATIONS, []);
+  return { settings, courses, homework, cancellations };
 }
 
 export function saveFirstName(name: string | null): void {
@@ -53,4 +56,8 @@ export function saveCourses(courses: Course[]): void {
 
 export function saveHomework(homework: Homework[]): void {
   write(KEY_DEVOIRS, homework);
+}
+
+export function saveCancellations(cancellations: Cancellation[]): void {
+  write(KEY_ANNULATIONS, cancellations);
 }

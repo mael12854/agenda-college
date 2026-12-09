@@ -7,7 +7,14 @@ import {
   type ReactNode,
 } from "react";
 import type { AppData, Course, Homework } from "./types";
-import { loadData, saveCourses, saveFirstName, saveHomework, saveIcalUrl } from "./storage";
+import {
+  loadData,
+  saveCancellations,
+  saveCourses,
+  saveFirstName,
+  saveHomework,
+  saveIcalUrl,
+} from "./storage";
 
 interface StoreValue extends AppData {
   setFirstName: (name: string) => void;
@@ -18,8 +25,12 @@ interface StoreValue extends AppData {
   removeCourse: (id: string) => void;
   /** Replaces any previously imported ("once") courses on the given dates, then adds `newCourses`. */
   importCourses: (newCourses: Course[], dates: string[]) => void;
-  /** Wipes every course — recurring or one-off. Devoirs are untouched. */
+  /** Wipes every course — recurring or one-off — and any per-date cancellations. Devoirs are untouched. */
   clearCourses: () => void;
+  /** Cancels just this one occurrence (course + date), without touching the recurring course itself. */
+  cancelOccurrence: (courseId: string, date: string) => void;
+  /** Undoes a cancelOccurrence for this course + date. */
+  uncancelOccurrence: (courseId: string, date: string) => void;
   addHomework: (hw: Homework) => void;
   toggleHomework: (id: string) => void;
   removeHomework: (id: string) => void;
@@ -83,7 +94,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const clearCourses = useCallback(() => {
     setData((d) => {
       saveCourses([]);
-      return { ...d, courses: [] };
+      saveCancellations([]);
+      return { ...d, courses: [], cancellations: [] };
+    });
+  }, []);
+
+  const cancelOccurrence = useCallback((courseId: string, date: string) => {
+    setData((d) => {
+      if (d.cancellations.some((c) => c.courseId === courseId && c.date === date)) return d;
+      const cancellations = [...d.cancellations, { courseId, date }];
+      saveCancellations(cancellations);
+      return { ...d, cancellations };
+    });
+  }, []);
+
+  const uncancelOccurrence = useCallback((courseId: string, date: string) => {
+    setData((d) => {
+      const cancellations = d.cancellations.filter(
+        (c) => !(c.courseId === courseId && c.date === date),
+      );
+      saveCancellations(cancellations);
+      return { ...d, cancellations };
     });
   }, []);
 
@@ -123,6 +154,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeCourse,
       importCourses,
       clearCourses,
+      cancelOccurrence,
+      uncancelOccurrence,
       addHomework,
       toggleHomework,
       removeHomework,
@@ -136,6 +169,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeCourse,
       importCourses,
       clearCourses,
+      cancelOccurrence,
+      uncancelOccurrence,
       addHomework,
       toggleHomework,
       removeHomework,

@@ -18,9 +18,12 @@ export const MIN_FREE_SLOT_MINUTES = 30;
 export const PASSING_LABEL_MAX_MINUTES = 10;
 
 /**
- * A real gap (≥ MIN_FREE_SLOT_MINUTES) that overlaps this midday window is
+ * A real gap (≥ MIN_FREE_SLOT_MINUTES) that STARTS within this window is
  * the "pause déjeuner", not an "heure de trou" — whether you eat at the
- * first service (11:55-13:30) or the second (12:55-14:00).
+ * first service (11:55-13:30) or the second (12:55-14:00). A gap that
+ * merely overlaps midday but starts earlier (e.g. 10:30-12:25) is a normal
+ * heure de trou that happens to run into lunchtime, not the lunch break
+ * itself — hence checking the gap's start, not whether it overlaps at all.
  */
 export const LUNCH_WINDOW_START = "11:30";
 export const LUNCH_WINDOW_END = "14:00";
@@ -69,8 +72,9 @@ export function buildDaySlots(coursesToday: Course[]): DaySlot[] {
     if (end <= start) return;
     let kind: "free" | "passing" | "lunch" =
       end - start >= MIN_FREE_SLOT_MINUTES ? "free" : "passing";
-    // Only one lunch break a day: the first real midday gap.
-    if (kind === "free" && !hadLunch && start < lunchEnd && end > lunchStart) {
+    // Only one lunch break a day: the first real gap that starts in the
+    // lunch window (not merely one that overlaps it).
+    if (kind === "free" && !hadLunch && start >= lunchStart && start < lunchEnd) {
       kind = "lunch";
       hadLunch = true;
     }
