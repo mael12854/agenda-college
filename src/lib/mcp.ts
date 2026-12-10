@@ -297,7 +297,8 @@ function slotLine(slot: DaySlot): string {
 
 function courseLine(c: Course): string {
   const parts = [`${c.startTime}–${c.endTime}`, c.subject];
-  if (c.room) parts.push(c.room);
+  if (c.room) parts.push(`salle ${c.room}`);
+  if (c.teacher) parts.push(c.teacher);
   let line = parts.join(" · ");
   if (c.status === "annule") line += " (ANNULÉ)";
   if (c.note) line += ` — ${c.note.replace(/\s*\n\s*/g, " / ")}`;

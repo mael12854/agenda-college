@@ -52,21 +52,43 @@ export function parseIcalSchedule(ics: string): ParsedImport {
 
     const end = dtend ? parseDateTime(dtend) : null;
 
+    // EcoleDirecte marks school holidays with blank events ("SUMMARY: ")
+    // spanning 00:01-23:59 — not a class, and would otherwise show up as an
+    // all-day nameless course.
+    let subject = unescapeText(summary.value);
+    if (!subject) continue;
+
     const location = props.get("LOCATION");
     const description = props.get("DESCRIPTION");
     const status = props.get("STATUS");
 
+    // EcoleDirecte doesn't use STATUS:CANCELLED: it prefixes the subject
+    // instead ("ANNULE - ED.PHYSIQUE & SPORT.").
+    let cancelled = status?.value.toUpperCase() === "CANCELLED";
+    const cancelPrefix = /^ANNUL[EÉ]E?\s*-\s*/i.exec(subject);
+    if (cancelPrefix) {
+      cancelled = true;
+      subject = subject.slice(cancelPrefix[0].length).trim();
+    }
+
+    // EcoleDirecte's DESCRIPTION is "TEACHER - GROUP" ("PLANCHET A. - 6E 6").
+    // Anything else is kept whole as the note.
+    const descText = description ? unescapeText(description.value) : "";
+    const teacherGroup = /^(.+?)\s+-\s+(.+)$/.exec(descText);
+    const teacher = teacherGroup ? teacherGroup[1].trim() : "";
+    const note = teacherGroup ? teacherGroup[2].trim() : descText;
+
     dateSet.add(start.date);
     courses.push({
       id: crypto.randomUUID(),
-      subject: unescapeText(summary.value),
-      teacher: "",
+      subject,
+      teacher,
       room: location ? unescapeText(location.value) : "",
       startTime: start.time,
       endTime: end && !end.allDay ? end.time : start.time,
       recurrence: { type: "once", date: start.date },
-      status: status?.value.toUpperCase() === "CANCELLED" ? "annule" : "normal",
-      note: description ? unescapeText(description.value) : undefined,
+      status: cancelled ? "annule" : "normal",
+      note: note || undefined,
     });
   }
 

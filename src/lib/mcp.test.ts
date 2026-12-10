@@ -19,7 +19,7 @@ function vevent(date: string, start: string, end: string, summary: string, extra
 // Jeudi 10 décembre 2026 + vendredi 11.
 const ICS =
   "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
-  vevent("20261210", "0830", "0930", "Mathématiques", "LOCATION:Salle 214\r\n") +
+  vevent("20261210", "0830", "0930", "Mathématiques", "LOCATION:214\r\n") +
   vevent("20261210", "0935", "1030", "Français") +
   vevent("20261210", "1130", "1230", "Histoire-Géo") +
   vevent("20261210", "1400", "1500", "Anglais", "STATUS:CANCELLED\r\n") +
@@ -129,7 +129,7 @@ describe("MCP — tools", () => {
     const text = content[0].text;
     expect(isError).toBeUndefined();
     expect(text).toContain("Jeudi 10 décembre");
-    expect(text).toContain("08:30–09:30 · Mathématiques · Salle 214");
+    expect(text).toContain("08:30–09:30 · Mathématiques · salle 214");
     expect(text).toContain("09:30–09:35 · Intercours");
     expect(text).toContain("10:30–11:30 · Heure de trou (1 h)");
     expect(text).toContain("12:30–15:00 · Pause déjeuner");
@@ -180,3 +180,56 @@ describe("MCP — tools", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
+
+// Shape copied from a real EcoleDirecte feed (Thursday 10 Dec 2026): UTC
+// times, "TEACHER - GROUP" descriptions, "ANNULE - " cancellations and
+// blank all-day holiday placeholders.
+describe("MCP — real EcoleDirecte feed shape", () => {
+  const ev = (start: string, end: string, summary: string, desc: string, loc: string) =>
+    "BEGIN:VEVENT\r\n" +
+    `DTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:${summary}\r\n` +
+    `DESCRIPTION:${desc}\r\nLOCATION:${loc}\r\nEND:VEVENT\r\n`;
+  const REAL =
+    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//www.ecoledirecte.com\r\n" +
+    ev("20261210T080000Z", "20261210T085000Z", "ANGLAIS LV1", "IZIKI-GUIRAUD A. - 6E6-AGL1-IZIKI", "331") +
+    ev("20261210T085500Z", "20261210T094500Z", "ARTS PLASTIQUES", "FOUCAULT P. - 6E 6", "422AP") +
+    ev("20261210T100000Z", "20261210T105000Z", "HISTOIRE-GEOGRAPHIE", "MARBEAU M. - 6E 6", "332") +
+    ev("20261210T121000Z", "20261210T130000Z", "INITIATION NUMERIQUE 6E", "QUESSOT A. - 6E 6", "131-P") +
+    ev("20261210T130500Z", "20261210T145000Z", "FRANCAIS", "FIESCHI H. - 6E 6", "331") +
+    ev("20261210T150500Z", "20261210T155500Z", "ANGLAIS LV1", "IZIKI-GUIRAUD A. - 6E6-AGL1-IZIKI", "331") +
+    ev("20261211T130500Z", "20261211T150500Z", "ANNULE - ED.PHYSIQUE & SPORT.", "VOUNATSOS A. - 6E 6", "") +
+    ev("20261218T230100Z", "20261219T225900Z", " ", "  -  ", " ") +
+    "END:VCALENDAR\r\n";
+
+  async function call(name: string, args: Record<string, unknown> = {}, now = NOW) {
+    const deps: McpDeps = {
+      fetch: (async () => new Response(REAL, { status: 200 })) as unknown as typeof fetch,
+      now: () => now,
+    };
+    const res = await handleMcpRequest(
+      post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+      { icalUrl: ICAL_URL, key: KEY },
+      deps,
+    );
+    return ((await res.json()).result.content[0].text) as string;
+  }
+
+  it("builds Thursday in Paris time with teachers and the lunch break", async () => {
+    const text = await call("emploi_du_temps");
+    expect(text).toContain("09:00–09:50 · ANGLAIS LV1 · salle 331 · IZIKI-GUIRAUD A.");
+    expect(text).toContain("11:50–13:10 · Pause déjeuner");
+    expect(text).toContain("16:05–16:55 · ANGLAIS LV1");
+  });
+
+  it("reads « ANNULE - » as a cancelled class", async () => {
+    const text = await call("emploi_du_temps", { date: "2026-12-11" });
+    expect(text).toContain("ED.PHYSIQUE & SPORT. · VOUNATSOS A. (ANNULÉ)");
+    expect(text).not.toContain("ANNULE -");
+  });
+
+  it("ignores blank holiday placeholders", async () => {
+    const text = await call("emploi_du_temps", { date: "2026-12-19" });
+    expect(text).toContain("Pas de cours");
+  });
+});
+
