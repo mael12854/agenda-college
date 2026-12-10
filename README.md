@@ -89,6 +89,30 @@ parseur (`lib/importIcal.ts`) sont testés contre la norme RFC 5545 et des
 exemples synthétiques, pas contre un flux réel — à vérifier au premier
 essai.
 
+## Connecteur MCP pour Claude (`api/mcp.ts`)
+
+Permet à Claude de lire l'emploi du temps (lecture seule). Comme tout le
+reste vit dans le navigateur, le serveur ne voit **que le flux iCal
+EcoleDirecte** : les cours ajoutés à la main, les imports JSON, les
+annulations manuelles et les devoirs n'y sont pas.
+
+Outils : `emploi_du_temps`, `semaine`, `prochain_cours`, `heures_de_trou`
+(paramètre `date` : « aujourd'hui », « demain » ou `AAAA-MM-JJ`). Heures
+en heure de Paris, même logique que l'appli (`lib/schedule.ts`,
+`lib/nextCourse.ts`).
+
+Mise en route :
+
+1. Vercel → projet → Settings → Environment Variables :
+   - `CRENO_ICAL_URL` = le lien iCal EcoleDirecte
+   - `CRENO_MCP_KEY` = une longue clé secrète au hasard
+2. Redéployer.
+3. Claude → Réglages → Connecteurs → Ajouter un connecteur personnalisé,
+   URL : `https://<ton-domaine>/api/mcp?key=<CRENO_MCP_KEY>`
+
+Sans clé valide, l'endpoint répond 401 et ne contacte pas EcoleDirecte :
+sinon n'importe qui ayant l'URL verrait où est l'élève à chaque heure.
+
 ## Stockage local
 
 | Clé | Contenu |
